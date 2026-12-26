@@ -1,0 +1,10 @@
+[flake8]
+max-line-length = 79
+max-doc-length = 72
+max-complexity = 5
+disable-noqa = True
+doctests = True
+show-source = True
+statistics = True
+extend-exclude = .venv,venv,.idea,build,dist,node_modules
+ignore = E203,E701,E704,W503

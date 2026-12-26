@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: amigo
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    configs:
+      - source: pg_hba
+        target: /etc/postgresql/pg_hba.conf
+      - source: app_user
+        target: /docker-entrypoint-initdb.d/01-user.sql
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "deadEmo228", "-d", "amigo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  init:
+    build: .
+    network_mode: service:db
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.24.0.0/16
+          gateway: 172.24.0.1
+
+configs:
+  app_user:
+    content: |
+      CREATE ROLE "deadEmo228" LOGIN;
+      GRANT USAGE, CREATE ON SCHEMA public TO "deadEmo228";
+  pg_hba:
+    content: |
+      local all   postgres                  peer
+      host  amigo deadEmo228 127.0.0.1/32   trust
+      host  amigo deadEmo228 172.24.0.1/32  trust
+
+volumes:
+  pgdata:
